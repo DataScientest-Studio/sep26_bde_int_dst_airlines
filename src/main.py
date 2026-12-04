@@ -291,15 +291,3 @@ def predict_flight_metric(
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to generate flight forecast: {str(e)}")
-
-
-@app.get("/charts/", summary="Provide pre-aggregated dataset payloads for Streamlit charts")
-def get_chart_data(
-    airport_code: str = Query(..., description="Airport code for visualization data")
-):
-    return {
-        "status": "pending_implementation",
-        "airport": airport_code.upper(),
-        "message": "Streamlit visualization data payloads will be returned here.",
-        "chart_payload": {"labels": [], "values": []}
-    }

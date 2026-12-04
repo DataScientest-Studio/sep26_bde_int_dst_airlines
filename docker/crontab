@@ -1,0 +1,15 @@
+# /departures every hour at minute 2
+2 * * * * root . /etc/environment; /usr/local/bin/python -c "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/departures?airport_code=FRA&limit=50', timeout=30); print('/departures', r.status)" >> /proc/1/fd/1 2>&1
+
+# /arrivals every hour at minute 5
+5 * * * * root . /etc/environment; /usr/local/bin/python -c "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/arrivals?airport_code=FRA&limit=50', timeout=30); print('/arrivals', r.status)" >> /proc/1/fd/1 2>&1
+
+# /stats/ every hour at minute 8
+8 * * * * root . /etc/environment; /usr/local/bin/python -c "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/stats/?airport_code=FRA', timeout=30); print('/stats/', r.status)" >> /proc/1/fd/1 2>&1
+
+# /stats/continents every hour at minute 11
+11 * * * * root . /etc/environment; /usr/local/bin/python -c "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/stats/continents', timeout=30); print('/stats/continents', r.status)" >> /proc/1/fd/1 2>&1
+
+# /predict/ every 6 hours at minute 18
+14 */6 * * * root . /etc/environment; /usr/local/bin/python -c "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/predict/', timeout=60); print('/predict/', r.status)" >> /proc/1/fd/1 2>&1
+
