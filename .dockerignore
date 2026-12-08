@@ -1,17 +1,7 @@
 venv/
 .venv/
-__pycache__/
-*.pyc
 .git/
-.github/
 .idea/
-.vscode/
-.DS_Store
-
-# Secrets: provided at runtime via env_file / read-only mounts, never baked into the image
+__pycache__/
 .env
 credentials*.json
-
-# Runtime output
-logs/
-*.log

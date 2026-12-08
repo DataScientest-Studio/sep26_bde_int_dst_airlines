@@ -1,0 +1,2 @@
+0 9,14,19 * * * root cd /app/src/data && /usr/local/bin/python make_dataset.py --type states > /proc/1/fd/1 2>&1
+0 23 * * * root cd /app/src/data && /usr/local/bin/python make_dataset.py --type arrdep > /proc/1/fd/1 2>&1; cd /app && /usr/local/bin/python -m src.data.sql_loader > /proc/1/fd/1 2>&1
