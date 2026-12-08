@@ -34,13 +34,14 @@ def curve_chart(results):
     # Configure chart layout
     ax.set_xlabel("Date")
     ax.set_ylabel("Number of arrivals")
-    ax.set_title("Actual vs. Predicted Flight Arrivals")
     ax.legend()
+    ax.grid(alpha=0.3)
+    ax.spines[["top", "right"]].set_visible(False)
 
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
     fig.autofmt_xdate()
 
-    return st.pyplot(fig, use_container_width=False)
+    return st.pyplot(fig, width="stretch")
 
 
 
@@ -103,15 +104,24 @@ def predict_week(results):
     )
 
     # Display forecast in Streamlit
-    st.subheader("Predicted Number of Flight Arrivals – Next 7 Days")
-    daily_forecast["date"] = pd.to_datetime(daily_forecast["date"]).dt.strftime("%d %b %Y")
+    daily_forecast["date"] = pd.to_datetime(daily_forecast["date"]).dt.strftime("%a %d %b")
 
-    st.bar_chart(
-        daily_forecast.set_index("date")["predicted_arrivals"],
-        y_label="Predicted arrivals",
-        x_label="Date",
-        height=500,
-        width=700
-    )
-
-    return st.dataframe(daily_forecast, hide_index=True)
+    chart_tab, table_tab = st.tabs(["Chart", "Table"])
+    with chart_tab:
+        st.bar_chart(
+            daily_forecast.set_index("date")["predicted_arrivals"],
+            y_label="Predicted arrivals",
+            x_label="Date",
+            sort=False,
+            height=340,
+        )
+    with table_tab:
+        st.dataframe(
+            daily_forecast,
+            hide_index=True,
+            width="stretch",
+            column_config={
+                "date": st.column_config.TextColumn("Date"),
+                "predicted_arrivals": st.column_config.NumberColumn("Predicted arrivals", format="%d"),
+            },
+        )
