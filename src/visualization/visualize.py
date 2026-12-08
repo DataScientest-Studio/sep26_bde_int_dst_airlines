@@ -1,5 +1,6 @@
 import altair as alt
 import pandas as pd
+import requests
 import streamlit as st
 
 import sys
@@ -10,82 +11,20 @@ sys.path.insert(0, str(project_root))
 
 from src.models.predict_model import *
 
-import matplotlib.pyplot as plt
-
-
 st.set_page_config(page_title="Air Traffic Dashboard", page_icon="✈️", layout="wide")
 st.html("<style>[data-testid='stHeaderActionElements'] {display: none;}</style>")  # hide links next to headers
 
-# Temporary example arrival data. Replace with the ingested arrivals dataframe.
-ARRIVALS_DF = pd.DataFrame(
-    {
-        "date_time": [
-            "2026-11-05T06:00:00+01:00", "2026-11-05T07:00:00+01:00",
-            "2026-11-05T08:00:00+01:00", "2026-11-05T09:00:00+01:00",
-            "2026-11-05T10:00:00+01:00", "2026-11-05T11:00:00+01:00",
-            "2026-11-05T12:00:00+01:00", "2026-11-05T13:00:00+01:00",
-            "2026-11-05T14:00:00+01:00", "2026-11-05T15:00:00+01:00",
-            "2026-11-05T16:00:00+01:00", "2026-11-05T17:00:00+01:00",
-            "2026-11-05T18:00:00+01:00", "2026-11-05T19:00:00+01:00",
-            "2026-11-05T20:00:00+01:00", "2026-11-05T21:00:00+01:00",
-            "2026-11-05T09:00:00+01:00", "2026-11-05T14:00:00+01:00",
-            "2026-11-05T19:00:00+01:00", "2026-11-05T09:00:00+01:00",
-            "2026-11-05T14:00:00+01:00", "2026-11-05T19:00:00+01:00",
-            "2026-11-05T09:00:00+01:00", "2026-11-05T14:00:00+01:00",
-            "2026-11-05T19:00:00+01:00",
-        ],
-        "airport": ["FRA"] * 16 + ["MUC"] * 3 + ["HAM"] * 3 + ["BER"] * 3,
-        "count": [245, 301, 356, 402, 421, 438, 459, 472, 488, 501, 495, 476, 451, 423, 382, 319, 205, 236, 191, 132, 154, 141, 98, 121, 107],
-    }
-)
+@st.cache_data(ttl=300)
+def get_arrdep_stats():
+    # ONLY WORKS LOCALLY, CHANGE WHEN WE DOCKERIZE
+    response = requests.get("http://127.0.0.1:8000/stats/")
+    return response.json()["metrics"]["hourly_departures"], response.json()["metrics"]["hourly_arrivals"]
 
-# Temporary example departure data. Replace with the ingested departures dataframe.
-DEPARTURES_DF = pd.DataFrame(
-    {
-        "date_time": [
-            "2026-11-05T06:00:00+01:00", "2026-11-05T07:00:00+01:00",
-            "2026-11-05T08:00:00+01:00", "2026-11-05T09:00:00+01:00",
-            "2026-11-05T10:00:00+01:00", "2026-11-05T11:00:00+01:00",
-            "2026-11-05T12:00:00+01:00", "2026-11-05T13:00:00+01:00",
-            "2026-11-05T14:00:00+01:00", "2026-11-05T15:00:00+01:00",
-            "2026-11-05T16:00:00+01:00", "2026-11-05T17:00:00+01:00",
-            "2026-11-05T18:00:00+01:00", "2026-11-05T19:00:00+01:00",
-            "2026-11-05T20:00:00+01:00", "2026-11-05T21:00:00+01:00",
-            "2026-11-05T09:00:00+01:00", "2026-11-05T14:00:00+01:00",
-            "2026-11-05T19:00:00+01:00", "2026-11-05T09:00:00+01:00",
-            "2026-11-05T14:00:00+01:00", "2026-11-05T19:00:00+01:00",
-            "2026-11-05T09:00:00+01:00", "2026-11-05T14:00:00+01:00",
-            "2026-11-05T19:00:00+01:00",
-        ],
-        "airport": ["FRA"] * 16 + ["MUC"] * 3 + ["HAM"] * 3 + ["BER"] * 3,
-        "count": [222, 284, 338, 391, 415, 442, 468, 485, 504, 518, 509, 491, 460, 435, 397, 331, 214, 245, 198, 141, 169, 153, 104, 128, 115],
-    }
-)
-
-# Temporary example state data. Replace with the ingested states dataframe.
-STATES_DF = pd.DataFrame(
-    {
-        "date_time": [
-            "2026-11-05T09:00:00+01:00",
-            "2026-11-05T14:00:00+01:00",
-            "2026-11-05T19:00:00+01:00",
-            "2026-11-06T09:00:00+01:00",
-            "2026-11-06T14:00:00+01:00",
-            "2026-11-06T19:00:00+01:00",
-            "2026-11-07T09:00:00+01:00",
-            "2026-11-07T14:00:00+01:00",
-            "2026-11-07T19:00:00+01:00",
-        ],
-        "Europe": [3000, 5600, 4100, 3200, 5900, 4300, 3100, 5750, 4200],
-        "North America": [4000, 5200, 3600, 4200, 5400, 3750, 4100, 5300, 3650],
-        "Asia": [2800, 3900, 3100, 2900, 4100, 3250, 2850, 4000, 3150],
-        "South America": [850, 1200, 950, 870, 1240, 990, 860, 1220, 970],
-        "Africa": [780, 1050, 830, 800, 1080, 860, 790, 1060, 840],
-        "Oceania": [570, 760, 620, 590, 780, 650, 580, 770, 630],
-        "Total Count": [12000, 17710, 13200, 12560, 18500, 13800, 12280, 18100, 13440],
-    }
-)
-
+@st.cache_data(ttl=300)
+def get_state_stats():
+    # ONLY WORKS LOCALLY, CHANGE WHEN WE DOCKERIZE
+    response = requests.get("http://127.0.0.1:8000/stats/continents/")
+    return response.json()["continent_traffic"]
 
 CONTINENT_COLUMNS = [
     "Europe",
@@ -209,6 +148,23 @@ def continent_bar_chart(dataframe: pd.DataFrame) -> alt.Chart:
     )
 
 # Prepare data
+departures, arrivals = get_arrdep_stats()
+ARRIVALS_DF = pd.DataFrame(arrivals).rename(columns={"datetime": "date_time"})
+DEPARTURES_DF = pd.DataFrame(departures).rename(columns={"datetime": "date_time"})
+
+STATES_DF = pd.DataFrame(get_state_stats()).rename(
+    columns={
+        "europe": "Europe",
+        "north_america": "North America",
+        "asia": "Asia",
+        "south_america": "South America",
+        "africa": "Africa",
+        "oceania": "Oceania",
+    }
+)
+STATES_DF["date_time"] = pd.to_datetime(STATES_DF["date"] + " " + STATES_DF["hour"].astype(str).str.zfill(2) + ":00")
+STATES_DF["Total Count"] = STATES_DF[CONTINENT_COLUMNS].sum(axis=1)
+
 ARRIVALS_DF = prepare_airport_data(ARRIVALS_DF)
 DEPARTURES_DF = prepare_airport_data(DEPARTURES_DF)
 STATES_DF["date_time"] = pd.to_datetime(STATES_DF["date_time"])
