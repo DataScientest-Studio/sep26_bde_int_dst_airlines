@@ -93,3 +93,5 @@ target/
 .env
 __pycache__/
 .DS_Store
+# Docker scheduler logs
+logs/

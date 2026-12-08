@@ -1,0 +1,23 @@
+# Start:  docker compose up -d --build
+services:
+  scheduler:
+    build: .
+    image: airlines:latest
+    container_name: airlines-scheduler
+    command: ["/app/docker/scheduler-entrypoint.sh"]
+    env_file: .env
+    volumes:
+      - ./logs:/var/log/airlines
+      - ./credentials_arrdep.json:/app/credentials_arrdep.json:ro
+      - ./credentials_states.json:/app/credentials_states.json:ro
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: airlines:latest
+    container_name: airlines-app
+    env_file: .env
+    ports:
+      - "8000:8000"   # FastAPI
+      - "8501:8501"   # Streamlit
+    restart: unless-stopped

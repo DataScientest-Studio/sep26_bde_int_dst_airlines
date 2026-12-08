@@ -1,15 +1,9 @@
-# /departures every hour at minute 2
-2 * * * * root . /etc/environment; /usr/local/bin/python -c "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/departures?airport_code=FRA&limit=50', timeout=30); print('/departures', r.status)" >> /proc/1/fd/1 2>&1
+# Runs in Europe/Berlin time (TZ and /etc/localtime are set in the Dockerfile).
+# Each job appends to its own log in /var/log/airlines (mounted to ./logs on the host).
+SHELL=/bin/sh
 
-# /arrivals every hour at minute 5
-5 * * * * root . /etc/environment; /usr/local/bin/python -c "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/arrivals?airport_code=FRA&limit=50', timeout=30); print('/arrivals', r.status)" >> /proc/1/fd/1 2>&1
+# Live aircraft states snapshot at 09:00, 14:00 and 19:00
+0 9,14,19 * * * root /app/docker/run_job.sh make_dataset_states /app/src/data python make_dataset.py --type states
 
-# /stats/ every hour at minute 8
-8 * * * * root . /etc/environment; /usr/local/bin/python -c "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/stats/?airport_code=FRA', timeout=30); print('/stats/', r.status)" >> /proc/1/fd/1 2>&1
-
-# /stats/continents every hour at minute 11
-11 * * * * root . /etc/environment; /usr/local/bin/python -c "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/stats/continents', timeout=30); print('/stats/continents', r.status)" >> /proc/1/fd/1 2>&1
-
-# /predict/ every 6 hours at minute 18
-14 */6 * * * root . /etc/environment; /usr/local/bin/python -c "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/predict/', timeout=60); print('/predict/', r.status)" >> /proc/1/fd/1 2>&1
-
+# Previous day's arrivals/departures at 23:00, then load the aggregates into Neon once that has finished
+0 23 * * * root /app/docker/run_job.sh make_dataset_arrdep /app/src/data python make_dataset.py --type arrdep; /app/docker/run_job.sh sql_loader /app python -m src.data.sql_loader
