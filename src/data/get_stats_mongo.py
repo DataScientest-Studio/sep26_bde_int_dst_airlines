@@ -61,10 +61,12 @@ departure_results = departures.aggregate([
 ])
 
 arrival_results = arrivals.aggregate([
+    # Arrivals are counted by landing time (lastSeen); skip records without one
+    {"$match": {"lastSeen": {"$ne": None}}},
     {
         "$project": {
             "datetime": {
-                "$toDate": "$firstSeen"
+                "$toDate": "$lastSeen"
             },
             "airport": "$estArrivalAirportIATA"
         }

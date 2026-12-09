@@ -179,8 +179,7 @@ def get_flight_stats(
                     SELECT datetime, airport, count
                     FROM departures
                     WHERE UPPER(airport) = %s
-                    ORDER BY datetime ASC
-                    LIMIT 100;
+                    ORDER BY datetime ASC;
                     """,
                     (code,)
                 )
@@ -191,8 +190,7 @@ def get_flight_stats(
                     SELECT datetime, airport, count
                     FROM arrivals
                     WHERE UPPER(airport) = %s
-                    ORDER BY datetime ASC
-                    LIMIT 100;
+                    ORDER BY datetime ASC;
                     """,
                     (code,)
                 )
@@ -202,8 +200,7 @@ def get_flight_stats(
                     """
                     SELECT datetime, airport, count
                     FROM departures
-                    ORDER BY datetime ASC
-                    LIMIT 100;
+                    ORDER BY datetime ASC;
                     """
                 )
                 departure_results = cursor.fetchall()
@@ -212,8 +209,7 @@ def get_flight_stats(
                     """
                     SELECT datetime, airport, count
                     FROM arrivals
-                    ORDER BY datetime ASC
-                    LIMIT 100;
+                    ORDER BY datetime ASC;
                     """
                 )
                 arrival_results = cursor.fetchall()

@@ -15,7 +15,7 @@ psycopg2-binary
 shapely
 
 requests
-opensky-api
+opensky-api @ https://github.com/openskynetwork/opensky-api/archive/4a6e96e526dc122a07d20f6bd61aaf6d1b4de01f.zip#subdirectory=python
 pymongo[srv]
 python-dotenv
 

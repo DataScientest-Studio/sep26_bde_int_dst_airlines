@@ -44,7 +44,8 @@ def prepare_airport_data(dataframe: pd.DataFrame) -> pd.DataFrame:
     :results: Dataframe with parsed date/time values and hour labels.
     """
     prepared = dataframe.copy()
-    prepared["date_time"] = pd.to_datetime(prepared["date_time"])
+    # Neon stores UTC times: convert to Berlin time so hours match the collection windows
+    prepared["date_time"] = pd.to_datetime(prepared["date_time"]).dt.tz_localize("UTC").dt.tz_convert("Europe/Berlin")
     prepared["hour_label"] = prepared["date_time"].dt.strftime("%H:%M")
     return prepared
 
@@ -60,11 +61,11 @@ def hourly_chart(dataframe: pd.DataFrame, title: str) -> alt.Chart:
         alt.Chart(dataframe)
         .mark_bar(color="#2a6fbb")
         .encode(
-            x=alt.X("hour_label:N", title="Hour", sort=dataframe["hour_label"].tolist()),
-            y=alt.Y("count:Q", title="Flights"),
+            x=alt.X("hour_label:N", title="Hour", sort="ascending"),
+            y=alt.Y("mean(count):Q", title="Average flights per day"),
             tooltip=[
-                alt.Tooltip("date_time:T", title="Time"),
-                alt.Tooltip("count:Q", title="Flights"),
+                alt.Tooltip("hour_label:N", title="Hour"),
+                alt.Tooltip("mean(count):Q", title="Average flights", format=".1f"),
             ],
         )
         .properties(title=title, height=310)
@@ -85,12 +86,12 @@ def airport_comparison_chart(dataframe: pd.DataFrame, title: str) -> alt.Chart:
         .encode(
             x=alt.X("hour_label:N", title="Hour", sort=["09:00", "14:00", "19:00"]),
             xOffset="airport:N",
-            y=alt.Y("count:Q", title="Flights"),
+            y=alt.Y("mean(count):Q", title="Average flights per day"),
             color=alt.Color("airport:N", title="Airport"),
             tooltip=[
                 alt.Tooltip("airport:N", title="Airport"),
-                alt.Tooltip("date_time:T", title="Time"),
-                alt.Tooltip("count:Q", title="Flights"),
+                alt.Tooltip("hour_label:N", title="Hour"),
+                alt.Tooltip("mean(count):Q", title="Average flights", format=".1f"),
             ],
         )
         .properties(title=title, height=330)
@@ -185,9 +186,9 @@ fra_departures = DEPARTURES_DF[DEPARTURES_DF["airport"] == "FRA"]
 
 hourly_arrivals_column, hourly_departures_column = st.columns(2)
 with hourly_arrivals_column:
-    st.altair_chart(hourly_chart(fra_arrivals, "Hourly arrivals at FRA"), width="stretch")
+    st.altair_chart(hourly_chart(fra_arrivals, "Average hourly arrivals at FRA"), width="stretch")
 with hourly_departures_column:
-    st.altair_chart(hourly_chart(fra_departures, "Hourly departures at FRA"), width="stretch")
+    st.altair_chart(hourly_chart(fra_departures, "Average hourly departures at FRA"), width="stretch")
 
 #############################################
 ######## FRA/MUC/HAM/BER Comparison #########
@@ -196,12 +197,12 @@ with hourly_departures_column:
 arrival_comparison_column, departure_comparison_column = st.columns(2)
 with arrival_comparison_column:
     st.altair_chart(
-        airport_comparison_chart(ARRIVALS_DF, "Arrival comparison: FRA, MUC, HAM, BER"),
+        airport_comparison_chart(ARRIVALS_DF, "Average arrival comparison: FRA, MUC, HAM, BER"),
         width="stretch",
     )
 with departure_comparison_column:
     st.altair_chart(
-        airport_comparison_chart(DEPARTURES_DF, "Departure comparison: FRA, MUC, HAM, BER"),
+        airport_comparison_chart(DEPARTURES_DF, "Average departure comparison: FRA, MUC, HAM, BER"),
         width="stretch",
     )
 
@@ -259,6 +260,17 @@ with continent_bar_column:
 #########################################
 st.divider()
 st.header("Machine Learning")
+st.caption("Random forest model trained on hourly arrivals at FRA")
+st.write("\n")
 
-curve_chart(results)
-predict_week(results)
+model_column, forecast_column = st.columns(2, gap="large")
+with model_column:
+    with st.container(border=True):
+        st.subheader("Model Accuracy")
+        st.caption("Actual vs. predicted hourly arrivals on the test period")
+        curve_chart(results)
+with forecast_column:
+    with st.container(border=True):
+        st.subheader("Forecast: Next 7 Days")
+        st.caption("Predicted daily arrivals at FRA")
+        predict_week(results)

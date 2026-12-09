@@ -1,6 +1,7 @@
 venv/
 .venv/
-__pycache__/
-*.pyc
 .git/
+.idea/
+__pycache__/
 .env
+credentials*.json
